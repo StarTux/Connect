@@ -1,5 +1,6 @@
 package com.winthier.connect;
 
+import com.cavetale.core.connect.KeyValueStore;
 import com.cavetale.core.playercache.PlayerCache;
 import com.cavetale.core.util.Json;
 import com.winthier.connect.event.ConnectMessageEvent;
@@ -34,6 +35,7 @@ import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -47,6 +49,7 @@ public final class ConnectPlugin extends JavaPlugin implements ConnectHandler, L
     private Map<UUID, AwaitingPlayer> awaitingPlayerMap = new HashMap<>();
     protected Map<String, Map<UUID, RemotePlayerCommandMessage>> pendingRemoteCommandMap = new HashMap<>();
     private final CoreConnect coreConnect = new CoreConnect(this);
+    private final KeyValueStore keyValueStore = new RedisKeyValueStore();
     private BukkitTask task;
 
     @Override
@@ -66,10 +69,12 @@ public final class ConnectPlugin extends JavaPlugin implements ConnectHandler, L
         Bungee.register(this);
         getServer().getPluginManager().registerEvents(this, this);
         connect.updatePlayerList(localOnlinePlayers());
+        getServer().getServicesManager().register(KeyValueStore.class, keyValueStore, this, ServicePriority.Normal);
     }
 
     @Override
     public void onDisable() {
+        getServer().getServicesManager().unregister(KeyValueStore.class, keyValueStore);
         stopConnect();
         coreConnect.unregister();
     }
